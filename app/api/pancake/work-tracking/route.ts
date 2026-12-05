@@ -223,17 +223,32 @@ export async function GET(request: Request) {
 
     const sched = scheduleEval[member.key]
     const hasSchedule = Boolean(sched?.hasSchedule)
+    // a registered shift is only judged once it has ended (and swaps are
+    // skipped), so with nothing judged there's no score, not a free 5
+    const scheduleJudged = Boolean(sched && sched.countedShifts > 0)
+    const schedulePending = !sched?.hasSchedule
+      ? undefined
+      : sched.registeredShifts - sched.excludedShifts > 0
+        ? "Ca đăng ký trong khoảng này chưa kết thúc — hết ca mới chấm"
+        : "Ca trong khoảng này là ca đổi — không chấm"
+    const demoPending = shiftDemoFailed
+      ? "Không đọc được thẻ demo theo ca từ Pancake"
+      : demo.viewed < 0
+        ? `Thẻ xem demo trong kỳ đang âm (${demo.viewed}) — gỡ thẻ nhiều hơn gắn`
+        : undefined
 
     const criteria = [
       evaluateCriterion(
         "hours",
-        hasSchedule ? sched!.hoursShort : null,
-        byTime(sched?.shortOffenders ?? [])
+        scheduleJudged ? sched!.hoursShort : null,
+        byTime(sched?.shortOffenders ?? []),
+        schedulePending
       ),
       evaluateCriterion(
         "attendance",
-        hasSchedule ? sched!.attendanceValue : null,
-        byTime(sched?.attendanceOffenders ?? [])
+        scheduleJudged ? sched!.attendanceValue : null,
+        byTime(sched?.attendanceOffenders ?? []),
+        schedulePending
       ),
       evaluateCriterion("report", null),
       evaluateCriterion("replyOnTime", onTimeRate, byTime(b.slowEvents)),
@@ -244,7 +259,7 @@ export async function GET(request: Request) {
       ),
       evaluateCriterion("tagging", tagRate, byTime(b.tagWrongEvents)),
       evaluateCriterion("closeRate", closeRate),
-      evaluateCriterion("demoCloseRate", demoRate),
+      evaluateCriterion("demoCloseRate", demoRate, [], demoPending),
     ]
     const { total, outOf, rating } = totalScore(criteria)
 

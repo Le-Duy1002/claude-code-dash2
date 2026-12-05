@@ -87,7 +87,7 @@ export const CRITERIA: CriterionDef[] = [
       vuot: "Không thiếu giờ nào",
     },
     score: (value: number): Score => (value > 2 ? 1 : value > 0 ? 3 : 5),
-    pendingReason: "Chưa có lịch đăng ký cho kỳ này",
+    pendingReason: "Không có ca đăng ký nào trong khoảng ngày này",
   },
   {
     id: "attendance",
@@ -104,7 +104,7 @@ export const CRITERIA: CriterionDef[] = [
     },
     // value = số lần muộn + 3 × số lần bỏ ca, nên 1 lần bỏ ca đã là Kém
     score: lowerBetter(0, 2),
-    pendingReason: "Chưa có lịch đăng ký cho kỳ này",
+    pendingReason: "Không có ca đăng ký nào trong khoảng ngày này",
   },
   {
     id: "report",
@@ -128,6 +128,7 @@ export const CRITERIA: CriterionDef[] = [
     weight: 20,
     bands: { kem: "< 80%", dat: "80% – < 95%", vuot: "≥ 95%" },
     score: higherBetter(80, 95),
+    pendingReason: "Chưa có tin khách nào cần người này trả lời trong kỳ",
   },
   {
     id: "missed",
@@ -139,6 +140,7 @@ export const CRITERIA: CriterionDef[] = [
     weight: 10,
     bands: { kem: "≥ 3 lần", dat: "1 – 2 lần", vuot: "0 lần" },
     score: lowerBetter(0, 2),
+    pendingReason: "Chưa có tin khách nào cần người này trả lời trong kỳ",
   },
   {
     id: "tagging",
@@ -162,6 +164,7 @@ export const CRITERIA: CriterionDef[] = [
     weight: 15,
     bands: { kem: "< 15%", dat: "15% – 22%", vuot: "> 22%" },
     score: (value: number): Score => (value > 22 ? 5 : value >= 15 ? 3 : 1),
+    pendingReason: "Chưa xử lý hội thoại nào trong kỳ",
   },
   {
     id: "demoCloseRate",
@@ -173,6 +176,7 @@ export const CRITERIA: CriterionDef[] = [
     weight: 20,
     bands: { kem: "< 10%", dat: "10% – 30%", vuot: "> 30%" },
     score: (value: number): Score => (value > 30 ? 5 : value >= 10 ? 3 : 1),
+    pendingReason: "Chưa gắn thẻ xem demo nào trong kỳ",
   },
 ]
 
@@ -237,10 +241,15 @@ export type ScoreEvent = {
   conversationId?: string
 }
 
+/**
+ * `pendingReason` overrides the criterion's default reason when the caller
+ * knows more precisely why there's no value (e.g. the shift hasn't ended).
+ */
 export function evaluateCriterion(
   id: CriterionId,
   value: number | null,
-  offenders: ScoreEvent[] = []
+  offenders: ScoreEvent[] = [],
+  pendingReason?: string
 ): CriterionResult {
   const def = CRITERION_BY_ID.get(id)!
   const canScore = def.score != null && value != null
@@ -252,7 +261,7 @@ export function evaluateCriterion(
     score,
     points: score == null ? 0 : (score / 5) * def.weight,
     pending: !canScore,
-    pendingReason: canScore ? undefined : def.pendingReason,
+    pendingReason: canScore ? undefined : (pendingReason ?? def.pendingReason),
     offenders: offenders
       .slice()
       .sort((a, b) => a.atMs - b.atMs),

@@ -217,11 +217,13 @@ export async function buildPayrollPeriod(
       pshift && (pshift.countedShifts > 0 || pshift.swapHours > 0)
     )
 
+    // only shifts that have ended (and aren't swaps) are judged
+    const scheduleJudged = Boolean(sched && sched.countedShifts > 0)
     const criteria = [
-      evaluateCriterion("hours", sched?.hasSchedule ? sched.hoursShort : null),
+      evaluateCriterion("hours", scheduleJudged ? sched!.hoursShort : null),
       evaluateCriterion(
         "attendance",
-        sched?.hasSchedule ? sched.attendanceValue : null
+        scheduleJudged ? sched!.attendanceValue : null
       ),
       evaluateCriterion("report", null),
       evaluateCriterion("replyOnTime", onTimeRate, noEvents),

@@ -29,6 +29,14 @@ import {
 export const LATE_GRACE_MIN = 10
 /** Worked-hours shortfall under this many hours is ignored (rounding noise). */
 export const SHORT_TOLERANCE_HOURS = 0.25
+/**
+ * Criterion 1 (Đủ giờ ca) is switched off: on 01/12/2026 the user cleared all
+ * of its errors because swapped / covered shifts aren't modelled well enough
+ * to measure hours short fairly. While false, every judged shift counts as
+ * fully worked for scoring (hoursShort 0, no offenders). Criterion 2 (Vào ca)
+ * and the payroll hours below are unaffected.
+ */
+export const HOURS_SHORT_ENABLED = false
 
 export type ShiftActivity = { firstMs: number; lastMs: number; hits: number }
 
@@ -128,13 +136,15 @@ export function evaluateSchedule(
         const act = activity[cell.staff]?.[date]?.[shift]
         if (!act || act.hits === 0 || !act.firstMs) {
           row.noShowCount += 1
-          row.hoursShort += expected
           row.attendanceValue += 3
-          row.shortOffenders.push({
-            atMs: win.startMs,
-            label: shiftLabel(shift, dayIndex, date),
-            detail: `bỏ ca — thiếu ${expected}h`,
-          })
+          if (HOURS_SHORT_ENABLED) {
+            row.hoursShort += expected
+            row.shortOffenders.push({
+              atMs: win.startMs,
+              label: shiftLabel(shift, dayIndex, date),
+              detail: `bỏ ca — thiếu ${expected}h`,
+            })
+          }
           row.attendanceOffenders.push({
             atMs: win.startMs,
             label: shiftLabel(shift, dayIndex, date),
@@ -154,7 +164,7 @@ export function evaluateSchedule(
         )
         row.workedHours += worked
         const short = expected - worked
-        if (short > SHORT_TOLERANCE_HOURS) {
+        if (HOURS_SHORT_ENABLED && short > SHORT_TOLERANCE_HOURS) {
           row.hoursShort += short
           row.shortOffenders.push({
             atMs: win.startMs,
