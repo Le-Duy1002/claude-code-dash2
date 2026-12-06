@@ -4,7 +4,8 @@
  *
  * Definitions (user, 15/10/2026):
  *  - Khách xem (per staff) = Pancake's own daily count of that staff's name
- *    tag ("Duy" / "Kỳ" / "Thắng" / "Thương"): net gắn − gỡ, the same number
+ *    tag ("Duy" / "Kỳ" / "Thắng" / "Thương" / "Hà" / "Quyến"): net gắn − gỡ,
+ *    the same number
  *    Pancake's "Thẻ hội thoại" screen shows, so one day can be negative.
  *    A staff column counts it only from `closedTrackedFrom` on, the same
  *    days as that staff's khách chốt (user, 28/10/2026) — Tổng counts every
@@ -63,6 +64,10 @@ export const CSKH_STAFF: { key: string; name: string; tag: string }[] = [
   { key: "ky", name: "Kỳ", tag: "kỳ" },
   { key: "thang", name: "Thắng", tag: "thắng" },
   { key: "thuong", name: "Thương", tag: "thương" },
+  // added 06/12/2026; listed last so a conversation that also carries an
+  // older name tag keeps the staff it already had (`staffKeyFromTags`)
+  { key: "ha", name: "Hà", tag: "hà" },
+  { key: "quyen", name: "Quyến", tag: "quyến" },
 ]
 
 const STAFF_NAME = new Map(CSKH_STAFF.map((s) => [s.key, s.name]))

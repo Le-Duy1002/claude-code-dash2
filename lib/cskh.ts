@@ -453,7 +453,9 @@ export async function syncCskhCustomers({
  * A day a page has no data for is absent.
  */
 async function tagStatsOfPages(from: string, to: string, warnings: string[]) {
-  const out: Awaited<ReturnType<typeof fetchWebTagStatistics>>[] = []
+  const out: ({ pageId: string } & Awaited<
+    ReturnType<typeof fetchWebTagStatistics>
+  >)[] = []
   for (const pageId of CSKH_PAGE_IDS) {
     const end =
       pageId === CSKH_OLD_PAGE_ID && to > CSKH_OLD_PAGE_LAST_DAY
@@ -461,7 +463,7 @@ async function tagStatsOfPages(from: string, to: string, warnings: string[]) {
         : to
     if (from > end) continue
     try {
-      out.push(await fetchWebTagStatistics(pageId, from, end))
+      out.push({ pageId, ...(await fetchWebTagStatistics(pageId, from, end)) })
     } catch (error) {
       warnings.push(
         `Không lấy được số tag từ Pancake: ${(error as Error).message}`
@@ -524,7 +526,10 @@ export async function readCskhReport(dates: string[]): Promise<{
         (tagId) => normTag(stats.tagText[tagId]) === staff.tag
       )
       if (!id) {
-        warnings.push(`Page không có tag "${staff.name}".`)
+        // Hẻm Trong Đường stopped before Hà joined: no tag there means no views
+        if (stats.pageId !== CSKH_OLD_PAGE_ID) {
+          warnings.push(`Page không có tag "${staff.name}".`)
+        }
         continue
       }
       stats.dates.forEach((date, i) => {
