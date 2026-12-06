@@ -54,7 +54,7 @@ const OPENS_CUSTOMERS = new Set([1, 2, 3])
 
 /**
  * A soft tint per column group so each person's six columns read as one
- * block. Duy, Thương and Quyến match their colours on the Lịch làm grid; Hà
+ * block. Duy and Thương match their colours on the Lịch làm grid; Hà
  * is green there, which Kỳ already has here, so Hà gets lime.
  */
 type GroupTone = {
@@ -117,14 +117,6 @@ const GROUP_TONES: Record<string, GroupTone> = {
     sub: "bg-lime-50 dark:bg-lime-500/10",
     cell: "bg-lime-50/60 dark:bg-lime-500/5",
     edge: "border-l-lime-400/70 dark:border-l-lime-400/50",
-  },
-  quyen: {
-    head: "bg-violet-100 text-violet-900 dark:bg-violet-500/20 dark:text-violet-200",
-    label:
-      "bg-violet-100/70 text-violet-800 border-b-violet-400/60 dark:bg-violet-500/15 dark:text-violet-300 dark:border-b-violet-400/40",
-    sub: "bg-violet-50 dark:bg-violet-500/10",
-    cell: "bg-violet-50/60 dark:bg-violet-500/5",
-    edge: "border-l-violet-400/70 dark:border-l-violet-400/50",
   },
 }
 
