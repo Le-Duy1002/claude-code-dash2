@@ -500,9 +500,10 @@ async function syncShopInbox(
     // criterion 6 — the "Đã chốt" tag rule (user, 05/09):
     // customer paid + order created -> must carry "Đã chốt"; "Đã chốt" is valid
     // only alongside "Tiềm năng", OR "Demo" (then "Tiềm năng" not required).
+    // A page with no "Đã chốt" tag at all (Hẻm Dưỡng Con) has nothing to check.
     let ruleApplied = false
     const issues: string[] = []
-    if (closedHere || hasDaChot) {
+    if (tagId.daChot.size > 0 && (closedHere || hasDaChot)) {
       ruleApplied = true
       if (!hasDaChot) issues.push("có đơn chốt nhưng thiếu tag Đã chốt")
       else if (!hasTiemNang && !hasDemo)
@@ -807,17 +808,16 @@ async function fetchPageInputs(
   // configured, so a missing token/shop can't block every date from ever
   // being built.
   let convReached = !hasInboxToken() || !page.fbPageId ? new Set(checkpoints) : new Set<number>()
-  let orderReached = !page.apiKey || !page.shopId ? new Set(checkpoints) : new Set<number>()
+  let orderReached = !page.shopId ? new Set(checkpoints) : new Set<number>()
 
-  const shop: PancakeShop | null =
-    page.apiKey && page.shopId
-      ? {
-          name: page.name,
-          apiKey: page.apiKey,
-          shopId: page.shopId,
-          fbPageId: page.fbPageId,
-        }
-      : null
+  const shop: PancakeShop | null = page.shopId
+    ? {
+        name: page.name,
+        apiKey: page.apiKey ?? "",
+        shopId: page.shopId,
+        fbPageId: page.fbPageId,
+      }
+    : null
 
   // The inbox (conversations) and POS (orders) walks hit different APIs and
   // are independent, so they run side by side — one after the other, a

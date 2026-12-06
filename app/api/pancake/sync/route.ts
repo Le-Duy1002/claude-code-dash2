@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 import { syncCskhCustomers } from "@/lib/cskh"
 import { adminAuth } from "@/lib/firebase-admin"
 import { syncDays } from "@/features/pancake/services/pancake-sync"
-import { vnDatesInRange } from "@/features/pancake/types"
+import { vnDatesInRange, vnTodayISO } from "@/features/pancake/types"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -69,6 +69,10 @@ export async function POST(request: Request) {
     const now = Date.now()
     dates = vnDatesInRange(now - (days - 1) * 86_400_000, now + 1)
   }
+  // a day that hasn't come yet has nothing to crawl — building it would only
+  // leave an empty doc that reads as "synced, zero"
+  const today = vnTodayISO()
+  dates = dates.filter((d) => d <= today)
 
   const fresh = url.searchParams.get("fresh") === "1"
   // optional JSON body `{ resume: "<token>" }` — continues a walk an earlier
@@ -84,7 +88,7 @@ export async function POST(request: Request) {
       fresh,
       resumeToken
     )
-    // the cron / auto-sync form (`?days=`) also refreshes the Hẻm Trong Đường
+    // the cron / auto-sync form (`?days=`) also refreshes the CSKH
     // closed-customer list, in whatever is left of the route's time budget
     const cskhDeadlineMs = startedAt + 280_000
     if (!dateParam && !(fromParam && toParam) && cskhDeadlineMs - Date.now() > 10_000) {

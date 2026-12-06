@@ -1,6 +1,6 @@
 import { auth } from "@/lib/firebase"
 
-import { vnDatesInRange } from "../types"
+import { vnDatesInRange, vnTodayISO } from "../types"
 import type {
   DailyLogResponse,
   DemoDashboardReport,
@@ -284,7 +284,14 @@ export async function syncPancakeRange(
   } = {}
 ): Promise<{ days: SyncedDay[]; incomplete: string[]; issues: SyncIssue[] }> {
   const { chunkDays = 12, fresh, signal, onProgress } = opts
-  const [lo, hi] = fromISO <= toISO ? [fromISO, toISO] : [toISO, fromISO]
+  const [lo, end] = fromISO <= toISO ? [fromISO, toISO] : [toISO, fromISO]
+  // Callers cap `toISO` at today, so a range picked wholly in the future
+  // arrives reversed — don't swap it into "today … that future day".
+  const today = vnTodayISO()
+  if (fromISO > today) {
+    throw new Error("khoảng ngày đang chọn chưa tới, chưa có gì để đồng bộ")
+  }
+  const hi = end < today ? end : today
   const dates = vnDatesInRange(
     Date.parse(`${lo}T00:00:00+07:00`),
     Date.parse(`${hi}T00:00:00+07:00`) + 86_400_000

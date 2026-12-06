@@ -109,10 +109,13 @@ function Month({
             <button
               key={i}
               type="button"
+              // no data exists for a day that hasn't come yet
+              disabled={cur > today}
               onClick={() => onPick(cur)}
               className={cn(
                 "mx-auto flex size-8 items-center justify-center rounded-md tabular-nums transition-colors",
                 "hover:bg-accent hover:text-accent-foreground",
+                "disabled:pointer-events-none disabled:opacity-30",
                 inRange && "rounded-none bg-primary/10 text-foreground",
                 isEnd && "bg-primary font-medium text-primary-foreground",
                 !isEnd && cur === today && "ring-1 ring-primary ring-inset"

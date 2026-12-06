@@ -5,6 +5,7 @@ import { ORDER_COUNT_FLOOR, pancakePages } from "@/lib/pancake"
 import {
   resolveReportRange,
   vnDatesInRange,
+  vnTodayISO,
   type AgentDayDoc,
   type PageHourlyStats,
   type RangeKey,
@@ -109,11 +110,17 @@ export async function GET(request: Request) {
         .getAll(...dates.map((date) => collection.doc(date)))
         .catch(() => [])
     : []
+  // a day that hasn't come yet has no data — an empty doc an old sync left
+  // for it must not read as "synced, zero"
+  const today = vnTodayISO()
+  const futureDays = dates.filter((d) => d > today)
   const docByDate = new Map<string, AgentDayDoc>()
   for (const snap of snaps) {
-    if (snap.exists) docByDate.set(snap.id, snap.data() as AgentDayDoc)
+    if (snap.exists && snap.id <= today) {
+      docByDate.set(snap.id, snap.data() as AgentDayDoc)
+    }
   }
-  const missingDays = dates.filter((d) => !docByDate.has(d))
+  const missingDays = dates.filter((d) => d <= today && !docByDate.has(d))
   const partialDays = [...docByDate.values()]
     .filter((d) => d.partial)
     .map((d) => d.date)
@@ -190,6 +197,13 @@ export async function GET(request: Request) {
   )
 
   const warnings: string[] = []
+  if (futureDays.length) {
+    warnings.push(
+      `${futureDays.length} ngày đang chọn chưa tới (${futureDays[0]} → ${
+        futureDays[futureDays.length - 1]
+      }) nên chưa có số liệu — chọn lại ngày đã qua.`
+    )
+  }
   if (missingDays.length) {
     warnings.push(
       `Chưa đồng bộ ${missingDays.length} ngày: ${missingDays

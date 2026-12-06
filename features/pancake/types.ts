@@ -560,6 +560,11 @@ export function vnDatesInRange(fromMs: number, toMs: number): string[] {
   return out
 }
 
+/** Today's Vietnam calendar day, `YYYY-MM-DD`. */
+export function vnTodayISO(nowMs: number = Date.now()): string {
+  return new Date(nowMs + VN_OFFSET_MS).toISOString().slice(0, 10)
+}
+
 /** [fromMs, toMs) for a `YYYY-MM-DD` Vietnam calendar day. */
 export function vnDayRange(dateISO: string): { fromMs: number; toMs: number } {
   const [y, m, d] = dateISO.split("-").map(Number)
